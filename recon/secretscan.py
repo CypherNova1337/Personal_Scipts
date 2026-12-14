@@ -46,7 +46,7 @@ _RULES_RAW = [
     ("google-oauth", Severity.HIGH, r"ya29\.[0-9A-Za-z_\-]+"),
     ("private-key", Severity.CRITICAL, r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----"),
     ("jwt", Severity.MEDIUM, r"eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"),
-    ("twilio-sid", Severity.MEDIUM, r"AC[0-9a-fA-F]{32}"),
+    ("twilio-sid", Severity.MEDIUM, r"(?<![0-9A-Za-z])AC[0-9a-fA-F]{32}(?![0-9A-Za-z])"),
     ("sendgrid", Severity.HIGH, r"SG\.[0-9A-Za-z_\-]{22}\.[0-9A-Za-z_\-]{43}"),
     ("mailgun", Severity.HIGH, r"key-[0-9a-zA-Z]{32}"),
     ("npm-token", Severity.HIGH, r"npm_[0-9A-Za-z]{36}"),
@@ -114,6 +114,28 @@ def scan_line(line: str) -> Iterator[tuple[str, Severity, str]]:
                     yield label, Severity.LOW, tok
 
 
+# Minified bundles are often a single huge line. Scan those in overlapping
+# windows instead of skipping them, so the stop-word filter only silences the
+# window it appears in and secrets deep inside a bundle are still found.
+_WINDOW = 20_000
+_OVERLAP = 512  # longer than any token the rules are meant to catch
+
+
+def scan_text_line(line: str) -> Iterator[tuple[str, Severity, str]]:
+    """scan_line() for lines of any length."""
+    if len(line) <= _WINDOW:
+        yield from scan_line(line)
+        return
+    seen: set[tuple[str, str]] = set()
+    for start in range(0, len(line), _WINDOW - _OVERLAP):
+        for rule, sev, hit in scan_line(line[start:start + _WINDOW]):
+            if (rule, hit) not in seen:
+                seen.add((rule, hit))
+                yield rule, sev, hit
+        if start + _WINDOW >= len(line):
+            break
+
+
 def iter_files(paths: list[str], recurse: bool) -> Iterator[str]:
     for p in paths:
         if os.path.isdir(p):
@@ -136,9 +158,7 @@ def scan_file(path: str, rep: Reporter, max_bytes: int = 5_000_000) -> None:
             return
         with open(path, encoding="utf-8", errors="replace") as fh:
             for lineno, line in enumerate(fh, 1):
-                if len(line) > 20_000:      # avoid pathological minified lines
-                    continue
-                for rule, sev, hit in scan_line(line):
+                for rule, sev, hit in scan_text_line(line):
                     rep.report(Finding(
                         "secret", f"{path}:{lineno}", sev, rule,
                         evidence={"match": redact(hit)}))
@@ -170,7 +190,7 @@ def main() -> None:
     try:
         if paths == ["-"] or (not paths and not sys.stdin.isatty()):
             for lineno, line in enumerate(sys.stdin, 1):
-                for rule, sev, hit in scan_line(line):
+                for rule, sev, hit in scan_text_line(line):
                     rep.report(Finding("secret", f"<stdin>:{lineno}", sev, rule,
                                        evidence={"match": redact(hit)}))
         elif not paths:
