@@ -8,7 +8,15 @@ Public surface:
 """
 
 from .findings import Finding, Severity, Reporter          # noqa: F401
-from .engine import Engine, EngineConfig, Response          # noqa: F401
+
+
+# The engine needs httpx; load it only when something asks for it, so tools
+# that just use findings (like recon/secretscan.py) work without httpx.
+def __getattr__(name):
+    if name in ("Engine", "EngineConfig", "Response"):
+        from . import engine
+        return getattr(engine, name)
+    raise AttributeError(f"module 'core' has no attribute {name!r}")
 
 __all__ = [
     "Engine", "EngineConfig", "Response",

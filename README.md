@@ -37,8 +37,8 @@ cat urls.txt | ./exploit/webscan.py all -q -o findings.jsonl
 | check | detects |
 |-------|---------|
 | `cors` | reflected origin, `null`, prefix/suffix/subdomain bypass, unescaped-dot regex, wildcard + credentials |
-| `crlf` | CRLF injection / HTTP response splitting (multi-encoding payloads) |
-| `hopbyhop` | front ends that honor `Connection:` to strip headers, plus optional cache-poisoning check |
+| `crlf` | CRLF injection / HTTP response splitting (multi-encoding payloads), in each existing query parameter and in the path |
+| `hopbyhop` | front ends that honor `Connection:` to strip headers (`X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Client-IP` by default, one at a time; change with `--hbh-headers`), plus optional cache-poisoning check |
 
 Findings print to the console and, with `-o`, as JSONL. Shared flags:
 `-c/--concurrency`, `--rate`, `--timeout`, `--retries`, `-H`, `--proxy`, `-k`,
