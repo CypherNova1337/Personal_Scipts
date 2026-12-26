@@ -35,11 +35,15 @@ from core.findings import Finding, Reporter, Severity  # noqa: E402
 
 _RULES_RAW = [
     ("aws-access-key-id", Severity.HIGH, r"(?<![A-Z0-9])(?:AKIA|ASIA|AROA|AIDA)[0-9A-Z]{16}(?![A-Z0-9])"),
+    # The key name (AWS_SECRET_ACCESS_KEY, secretAccessKey, ...) then a
+    # 40-character value, quoted, escaped-quoted (as in source maps) or bare.
     ("aws-secret-access-key", Severity.HIGH,
-     r"(?i)aws.{0,20}?(?:secret|sk).{0,20}?['\"]([A-Za-z0-9/+=]{40})['\"]"),
+     r"(?i)(?:aws.{0,20}?(?:secret|sk)|secret_?access_?key).{0,20}?"
+     r"(?<![A-Za-z0-9/+])([A-Za-z0-9/+]{40})(?![A-Za-z0-9/+])"),
     ("gcp-api-key", Severity.HIGH, r"AIza[0-9A-Za-z_\-]{35}"),
     ("github-token", Severity.HIGH, r"gh[pousr]_[0-9A-Za-z]{36,255}"),
     ("github-pat-fine", Severity.HIGH, r"github_pat_[0-9A-Za-z_]{22,255}"),
+    ("gitlab-token", Severity.HIGH, r"glpat-[0-9A-Za-z_\-]{20,}"),
     ("slack-token", Severity.HIGH, r"xox[baprs]-[0-9A-Za-z-]{10,}"),
     ("slack-webhook", Severity.MEDIUM, r"https://hooks\.slack\.com/services/[A-Za-z0-9/]+"),
     ("stripe-secret", Severity.HIGH, r"(?:sk|rk)_(?:live|test)_[0-9A-Za-z]{24,}"),
@@ -68,6 +72,15 @@ _STOPWORDS = re.compile(
     r"webpack|node_modules|licenses?|copyright|application/|charset)")
 
 
+# Documented example keys and template values: real formats, never real.
+_PLACEHOLDER = re.compile(
+    r"(?i)example|your[_-]|[_-]here\b|placeholder|changeme|dummy|redacted|<[^>]+>|(.)\1{7,}")
+
+
+def is_placeholder(hit: str) -> bool:
+    return bool(_PLACEHOLDER.search(hit))
+
+
 def shannon_entropy(s: str) -> float:
     if not s:
         return 0.0
@@ -93,7 +106,7 @@ def scan_line(line: str) -> Iterator[tuple[str, Severity, str]]:
         for m in rx.finditer(line):
             hit = m.group(1) if m.groups() else m.group(0)
             key = f"{name}:{hit}"
-            if hit and key not in seen:
+            if hit and key not in seen and not is_placeholder(hit):
                 seen.add(key)
                 yield name, sev, hit
 
@@ -107,7 +120,7 @@ def scan_line(line: str) -> Iterator[tuple[str, Severity, str]]:
             # Ignore very long blobs (likely embedded data, not a key).
             if len(tok) > 128:
                 continue
-            if shannon_entropy(tok) >= ent_min:
+            if shannon_entropy(tok) >= ent_min and not is_placeholder(tok):
                 key = f"{label}:{tok}"
                 if key not in seen:
                     seen.add(key)
