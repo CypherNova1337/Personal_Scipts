@@ -1,5 +1,5 @@
 """
-cli — argparse scaffolding shared by the Python scanners.
+cli - argparse scaffolding shared by the Python scanners.
 
 Gives every tool the same input model (positional targets, -i/--input file or
 stdin, '-' for stdin) and the same engine tuning flags, so they compose.

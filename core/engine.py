@@ -1,5 +1,5 @@
 """
-engine — the async HTTP core every check builds on.
+engine - the async HTTP core every check builds on.
 
 Design goals:
   * One shared connection pool (httpx.AsyncClient, HTTP/2 when available).
@@ -157,7 +157,7 @@ class Engine:
     ) -> Response:
         """
         Perform one request (with retries), optionally following redirects while
-        recording every Location hop. Never raises for HTTP/transport errors —
+        recording every Location hop. Never raises for HTTP/transport errors - 
         failures come back as a Response with `.error` set.
         """
         chain: list[str] = []
