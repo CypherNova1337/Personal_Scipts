@@ -1,18 +1,18 @@
 # Personal Scripts
 
-Small, focused security tools that don't warrant their own repo — plus an index
+Small, focused security tools that don't warrant their own repo, plus an index
 pointing at the dedicated tools that do the heavy lifting.
 
 Most of my recon and exploitation workflow lives in purpose-built repos (see
 [the toolbox](#the-toolbox) below). This repo deliberately holds only what those
-don't already cover:
+dont already cover:
 
-- **`exploit/webscan.py`** — async scanner for the HTTP-misconfiguration classes
-  my other tools don't handle: **CORS**, **CRLF injection**, and **hop-by-hop
+- **`exploit/webscan.py`** - async scanner for the HTTP-misconfiguration classes
+  my other tools dont handle: **CORS**, **CRLF injection**, and **hop-by-hop
   header abuse**.
-- **`recon/secretscan.py`** — entropy + rule-based secret detection for any set
+- `recon/secretscan.py` - entropy + rule-based secret detection for any set
   of files.
-- **`core/`** — the shared async HTTP engine both are built on.
+- **`core/`** - the shared async HTTP engine both are built on.
 
 > **Authorized use only.** For assets you own or are explicitly permitted to test.
 
@@ -47,7 +47,7 @@ Findings print to the console and, with `-o`, as JSONL. Shared flags:
 ## secretscan.py
 
 Two strategies combined to keep signal high: tuned regexes for known credential
-formats (AWS, GCP, GitHub, Slack, Stripe, JWT, private keys…) plus Shannon-entropy
+formats (AWS, GCP, GitHub, Slack, Stripe, JWT, private keys...) plus Shannon-entropy
 scoring to catch unknown high-randomness tokens, with a stop-list to suppress
 noise.
 
@@ -59,13 +59,13 @@ cat bundle.js | ./recon/secretscan.py -
 
 ## core/
 
-The async framework both tools share — reusable if you write another check:
+The async framework both tools share, reusable if you write another check:
 
-- `engine.py` — pooled `httpx.AsyncClient`, concurrency semaphore, token-bucket
+- `engine.py`, pooled `httpx.AsyncClient`, concurrency semaphore, token-bucket
   rate limiter, retry/backoff (honors `Retry-After`), manual redirect-chain
   capture, normalized `Response`.
-- `findings.py` — `Finding`/`Severity` model + colored console / JSONL reporter.
-- `cli.py` — shared argparse, target loading (arg/file/stdin), engine build.
+- `findings.py` - `Finding`/`Severity` model + colored console / JSONL reporter.
+- `cli.py` - shared argparse, target loading (arg/file/stdin), engine build.
 
 ---
 

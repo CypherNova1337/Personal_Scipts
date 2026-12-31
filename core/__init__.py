@@ -1,5 +1,5 @@
 """
-core — shared async scanning framework for the recon/exploit toolkit.
+core - shared async scanning framework for the recon/exploit toolkit.
 
 Public surface:
     from core import Engine, EngineConfig, Response

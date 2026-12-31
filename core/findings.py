@@ -1,5 +1,5 @@
 """
-findings — structured results, severity ordering, and reporting.
+findings - structured results, severity ordering, and reporting.
 
 A Finding is the single currency every check emits. The Reporter renders
 findings to a colored console and, optionally, to a JSONL file so results can be

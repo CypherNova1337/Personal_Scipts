@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-secretscan.py — find hardcoded secrets in files using a rule set + entropy.
+secretscan.py - find hardcoded secrets in files using a rule set + entropy.
 
 Two detection strategies, combined to keep signal high:
 
-  1. Named rules  — tuned regexes for well-known credential formats (AWS, GCP,
+  1. Named rules - tuned regexes for well-known credential formats (AWS, GCP,
      GitHub, Slack, Stripe, JWTs, private keys, etc.). High confidence.
-  2. Entropy      — Shannon-entropy scoring of base64/hex-looking tokens catches
+  2. Entropy - Shannon-entropy scoring of base64/hex-looking tokens catches
      unknown/rotated secrets that no rule covers, while thresholds + a stop-list
      suppress the obvious noise (hashes in URLs, minified var names, etc.).
 
